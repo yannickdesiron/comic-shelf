@@ -234,3 +234,43 @@ describe("listAlbums filters", () => {
     expect(listAlbums(db, { q: "wiske", readStatus: "reading" })).toHaveLength(0);
   });
 });
+
+describe("optional title and maker lists", () => {
+  it("accepts an album with a number but no title", () => {
+    const p = newAlbumSchema.parse({ seriesTitle: "De Blauwbloezen", number: "32" });
+    expect(p.title).toBe("");
+    expect(p.writers).toEqual([]);
+  });
+
+  it("requires a title or a number", () => {
+    const r = newAlbumSchema.safeParse({ seriesTitle: "X", title: "", number: "" });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(r.error.issues).toContainEqual(
+        expect.objectContaining({ path: ["title"], message: "Titel of nummer is verplicht" }),
+      );
+    }
+  });
+
+  it("cleans comma lists", () => {
+    const p = newAlbumSchema.parse({ seriesTitle: "A", title: "B", writers: "Goscinny, , goscinny ,Uderzo," });
+    expect(p.writers).toEqual(["Goscinny", "Uderzo"]);
+  });
+
+  it("accepts lists as arrays", () => {
+    expect(newAlbumSchema.parse({ seriesTitle: "A", title: "B", genres: ["Humor", " Avontuur "] }).genres).toEqual([
+      "Humor",
+      "Avontuur",
+    ]);
+  });
+
+  it("parses collection and collection number", () => {
+    const p = newAlbumSchema.parse({ seriesTitle: "A", title: "B", collection: " Collectie 500 ", collectionNumber: "18" });
+    expect([p.collection, p.collectionNumber]).toEqual(["Collectie 500", 18]);
+  });
+
+  it("slugs an untitled album from series and number", () => {
+    const { slug } = createAlbum(db, newAlbumSchema.parse({ seriesTitle: "De Blauwbloezen", number: "32" }));
+    expect(slug).toBe("de-blauwbloezen-32");
+  });
+});

@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Db } from "@/db/client";
 import { albums, copies, editions, series, type Album, type Copy, type Edition, type Series } from "@/db/schema";
 import { parseIsbn } from "@/lib/isbn";
-import { isbnFragment, likePattern } from "@/lib/search";
+import { foldText, isbnFragment, likePattern } from "@/lib/search";
 import { slugify } from "@/lib/slug";
 
 const currentYear = new Date().getFullYear();
@@ -27,39 +27,76 @@ const optionalInt = z
     return t.length === 0 ? null : Number(t);
   });
 
+/**
+ * A list of names: a comma-separated string from the form, or an array from
+ * the importers. Trimmed, empties dropped, duplicates (ignoring case and
+ * accents) dropped, first spelling and order kept.
+ */
+const nameList = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((v) => {
+    const parts = typeof v === "string" ? v.split(",") : (v ?? []);
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const part of parts) {
+      const name = part.trim();
+      const key = foldText(name);
+      if (name === "" || seen.has(key)) continue;
+      seen.add(key);
+      names.push(name);
+    }
+    return names;
+  });
+
 export const READ_STATUSES = ["unread", "reading", "read"] as const;
 export type ReadStatus = (typeof READ_STATUSES)[number];
 
 /** Validated shape of the "add album" form. */
-export const newAlbumSchema = z.object({
-  seriesTitle: z.string().trim().min(1, "Reeks is verplicht"),
-  title: z.string().trim().min(1, "Titel is verplicht"),
-  number: optionalInt.pipe(z.number().int().min(0).nullable()),
-  publisher: optionalText,
-  year: optionalInt.pipe(z.number().int().min(1900).max(currentYear + 1).nullable()),
-  isbn: z
-    .string()
-    .optional()
-    .transform((v, ctx) => {
-      const t = v?.trim() ?? "";
-      if (t.length === 0) return null;
-      const parsed = parseIsbn(t);
-      if (!parsed) {
-        ctx.addIssue({ code: "custom", message: "Ongeldig ISBN" });
-        return z.NEVER;
-      }
-      return parsed;
-    }),
-  language: z.enum(["nl", "fr", "en"]).default("nl"),
-  format: z.enum(["softcover", "hardcover", "digital"]).default("softcover"),
-  readStatus: z.enum(READ_STATUSES).default("unread"),
-  /** "yes" creates a copy; "no" records the album as wanted. */
-  owned: z.enum(["yes", "no"]).default("yes"),
-  kind: z.enum(["physical", "digital"]).default("physical"),
-  location: optionalText,
-  notes: optionalText,
-  coverFile: z.string().nullable().optional().default(null),
-});
+export const newAlbumSchema = z
+  .object({
+    seriesTitle: z.string().trim().min(1, "Reeks is verplicht"),
+    /** Empty means "no title": the album is known by series and number. */
+    title: z
+      .string()
+      .optional()
+      .transform((v) => v?.trim() ?? ""),
+    number: optionalInt.pipe(z.number().int().min(0).nullable()),
+    publisher: optionalText,
+    year: optionalInt.pipe(z.number().int().min(1900).max(currentYear + 1).nullable()),
+    isbn: z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        const t = v?.trim() ?? "";
+        if (t.length === 0) return null;
+        const parsed = parseIsbn(t);
+        if (!parsed) {
+          ctx.addIssue({ code: "custom", message: "Ongeldig ISBN" });
+          return z.NEVER;
+        }
+        return parsed;
+      }),
+    language: z.enum(["nl", "fr", "en"]).default("nl"),
+    format: z.enum(["softcover", "hardcover", "digital"]).default("softcover"),
+    readStatus: z.enum(READ_STATUSES).default("unread"),
+    /** "yes" creates a copy; "no" records the album as wanted. */
+    owned: z.enum(["yes", "no"]).default("yes"),
+    kind: z.enum(["physical", "digital"]).default("physical"),
+    location: optionalText,
+    notes: optionalText,
+    coverFile: z.string().nullable().optional().default(null),
+    writers: nameList,
+    artists: nameList,
+    genres: nameList,
+    collection: optionalText,
+    collectionNumber: optionalInt.pipe(z.number().int().min(0).nullable()),
+  })
+  .superRefine((album, ctx) => {
+    if (album.title === "" && album.number === null) {
+      ctx.addIssue({ code: "custom", path: ["title"], message: "Titel of nummer is verplicht" });
+    }
+  });
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
