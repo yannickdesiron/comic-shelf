@@ -4,6 +4,7 @@ import { Cover } from "@/components/cover";
 import { ReadStatusControl } from "@/components/read-status";
 import { getDb } from "@/db/client";
 import { listAlbums, READ_STATUSES, type ReadStatus, type ShelfFilters } from "@/lib/albums";
+import { cardTitle } from "@/lib/display";
 
 const OWNED_OPTIONS: [ShelfFilters["owned"] | undefined, string][] = [
   [undefined, "Alles"],
@@ -47,7 +48,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
           type="search"
           name="q"
           defaultValue={query}
-          placeholder="Zoek op reeks, titel, uitgever of ISBN"
+          placeholder="Zoek op reeks, titel, auteur, uitgever of ISBN"
           className="w-full rounded-md border border-line bg-card px-3 py-2 text-sm outline-none focus:border-accent"
         />
         {owned && <input type="hidden" name="bezit" value={owned} />}
@@ -108,7 +109,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
                 <div className="relative">
                   <Cover
                     coverFile={album.coverFile}
-                    title={album.title}
+                    title={cardTitle(album)}
                     seriesTitle={album.seriesTitle}
                     number={album.number}
                   />
@@ -124,7 +125,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
                     {album.number !== null && ` · ${album.number}`}
                   </p>
                   <p className="truncate text-sm font-medium group-hover:text-accent">
-                    {album.title}
+                    {cardTitle(album)}
                   </p>
                   <p className="truncate text-xs text-muted">
                     {[album.publisher, album.year].filter(Boolean).join(", ")}

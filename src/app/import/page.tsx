@@ -14,7 +14,7 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Albums importeren</h1>
         <p className="text-sm text-muted">
-          Eén rij per album. Reeks en Titel zijn verplicht, de rest mag leeg blijven. Je ziet eerst een controle voordat er iets wordt opgeslagen.
+          Eén rij per album. Reeks is verplicht, en een titel of een nummer; de rest mag leeg blijven. Je ziet eerst een controle voordat er iets wordt opgeslagen.
         </p>
       </div>
 

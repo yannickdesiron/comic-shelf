@@ -113,3 +113,10 @@ describe("buildTemplate", () => {
     expect(row.ok).toBe(true);
   });
 });
+
+describe("rows without a title", () => {
+  it("accepts a row with a number but no title", () => {
+    const [row] = validateRows([{ row: 2, values: { seriesTitle: "De Blauwbloezen", number: "32", title: "" } }]);
+    expect(row.ok).toBe(true);
+  });
+});

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import { Cover } from "@/components/cover";
 import type { AlbumDetail } from "@/lib/albums";
+import { cardTitle } from "@/lib/display";
 
 import type { FormState } from "./actions";
 
@@ -26,10 +27,15 @@ export function AlbumForm({ action, album, submitLabel }: Props) {
     <form action={formAction} className="grid gap-5 sm:grid-cols-2">
       <Field label="Reeks" name="seriesTitle" error={e.seriesTitle} required defaultValue={v.seriesTitle} placeholder="Suske en Wiske" />
       <Field label="Nummer" name="number" error={e.number} type="number" min={0} defaultValue={v.number} />
-      <Field label="Titel" name="title" error={e.title} required defaultValue={v.title} placeholder="De Texasrakkers" className="sm:col-span-2" />
+      <Field label="Titel" name="title" error={e.title} defaultValue={v.title} placeholder="De Texasrakkers" hint="Mag leeg als er een nummer is" className="sm:col-span-2" />
+      <Field label="Auteurs" name="writers" error={e.writers} defaultValue={v.writers} hint="Meerdere namen scheiden met een komma" />
+      <Field label="Tekenaars" name="artists" error={e.artists} defaultValue={v.artists} hint="Meerdere namen scheiden met een komma" />
+      <Field label="Genres" name="genres" error={e.genres} defaultValue={v.genres} hint="Meerdere namen scheiden met een komma" className="sm:col-span-2" />
       <Field label="Uitgever" name="publisher" error={e.publisher} defaultValue={v.publisher} />
       <Field label="Jaar" name="year" error={e.year} type="number" min={1900} defaultValue={v.year} />
       <Field label="ISBN" name="isbn" error={e.isbn} defaultValue={v.isbn} placeholder="978-90-02-..." hint="ISBN-10 of ISBN-13, met of zonder streepjes" />
+      <Field label="Collectie" name="collection" error={e.collection} defaultValue={v.collection} placeholder="Collectie 500" />
+      <Field label="Collectienummer" name="collectionNumber" error={e.collectionNumber} type="number" min={0} defaultValue={v.collectionNumber} />
 
       <Select label="Taal" name="language" defaultValue={v.language ?? "nl"} options={[["nl", "Nederlands"], ["fr", "Frans"], ["en", "Engels"]]} />
       <Select label="Uitvoering" name="format" defaultValue={v.format ?? "softcover"} options={[["softcover", "Softcover"], ["hardcover", "Hardcover"], ["digital", "Digitaal"]]} />
@@ -61,7 +67,7 @@ export function AlbumForm({ action, album, submitLabel }: Props) {
           <div className="w-24 shrink-0">
             <Cover
               coverFile={album.edition.coverFile}
-              title={album.album.title}
+              title={cardTitle(album.album)}
               seriesTitle={album.series.title}
               number={album.album.number}
             />
@@ -89,8 +95,13 @@ export function AlbumForm({ action, album, submitLabel }: Props) {
   );
 }
 
-function toValues({ album, series, edition, copy }: AlbumDetail): Record<string, string> {
+function toValues({ album, series, edition, copy, writers, artists, genres }: AlbumDetail): Record<string, string> {
   return {
+    writers: writers.join(", "),
+    artists: artists.join(", "),
+    genres: genres.join(", "),
+    collection: edition.collection ?? "",
+    collectionNumber: edition.collectionNumber?.toString() ?? "",
     seriesTitle: series.title,
     title: album.title,
     number: album.number?.toString() ?? "",
