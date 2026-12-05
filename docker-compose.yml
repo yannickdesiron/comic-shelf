@@ -1,0 +1,30 @@
+# Comic Shelf on a home server. See docs/server.md.
+#
+# The app has no accounts: anyone who can reach the port can change or delete
+# albums. It therefore listens on the Tailscale address only (TAILSCALE_IP),
+# or also on the home network when LISTEN_IP=0.0.0.0. Never forward this port
+# in your router.
+services:
+  comic-shelf:
+    build: .
+    container_name: comic-shelf
+    restart: unless-stopped
+    # Run as your own user so data/ and backups/ stay yours.
+    user: "${UID_GID:-1000:1000}"
+    ports:
+      - "${LISTEN_IP:-${TAILSCALE_IP:-127.0.0.1}}:${PORT:-3013}:3000"
+    volumes:
+      - ./data:/data
+
+  # One-off scripts, not a service:
+  #   docker compose run --rm tools npm run db:backup -- --keep 30
+  #   docker compose run --rm -v "$PWD/vault:/vault:ro" tools npm run import:obsidian -- /vault
+  tools:
+    build:
+      context: .
+      target: tools
+    profiles: ["tools"]
+    user: "${UID_GID:-1000:1000}"
+    volumes:
+      - ./data:/data
+      - ./backups:/backups
