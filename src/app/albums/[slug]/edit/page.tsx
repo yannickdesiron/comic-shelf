@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getDb } from "@/db/client";
 import { getAlbum } from "@/lib/albums";
+import { albumLabel } from "@/lib/display";
 
 import { updateAlbumAction } from "../../actions";
 import { AlbumForm } from "../../album-form";
@@ -19,7 +20,7 @@ export default async function EditAlbumPage({ params }: PageProps<"/albums/[slug
       <div>
         <p className="text-sm text-muted">
           <Link href={`/albums/${slug}`} className="hover:underline">
-            ← {detail.album.title}
+            ← {albumLabel({ ...detail.album, seriesTitle: detail.series.title })}
           </Link>
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">Album bewerken</h1>

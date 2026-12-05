@@ -5,6 +5,7 @@ import { Cover } from "@/components/cover";
 import { ReadStatusControl } from "@/components/read-status";
 import { getDb } from "@/db/client";
 import { getAlbum } from "@/lib/albums";
+import { albumLabel, cardTitle } from "@/lib/display";
 
 import { deleteAlbumAction } from "../actions";
 import { DeleteButton } from "./delete-button";
@@ -19,7 +20,7 @@ const LABELS = {
 export async function generateMetadata({ params }: PageProps<"/albums/[slug]">) {
   const { slug } = await params;
   const detail = getAlbum(getDb(), slug);
-  return { title: detail ? `${detail.album.title} · Comic Shelf` : "Comic Shelf" };
+  return { title: detail ? `${albumLabel({ ...detail.album, seriesTitle: detail.series.title })} · Comic Shelf` : "Comic Shelf" };
 }
 
 export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">) {
@@ -27,13 +28,14 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
   const detail = getAlbum(getDb(), slug);
   if (!detail) notFound();
 
-  const { album, series, edition, copy } = detail;
+  const { album, series, edition, copy, writers, artists, genres } = detail;
+  const label = albumLabel({ ...album, seriesTitle: series.title });
   const deleteThis = deleteAlbumAction.bind(null, slug);
 
   return (
     <article className="mx-auto grid w-full max-w-4xl gap-8 sm:grid-cols-[240px_1fr]">
       <div>
-        <Cover coverFile={edition.coverFile} title={album.title} seriesTitle={series.title} number={album.number} />
+        <Cover coverFile={edition.coverFile} title={cardTitle(album)} seriesTitle={series.title} number={album.number} />
       </div>
 
       <div className="flex flex-col gap-6">
@@ -44,7 +46,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
             </Link>
             {album.number !== null && <> · nummer {album.number}</>}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">{album.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{label}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <ReadStatusControl slug={slug} status={album.readStatus} variant="segmented" />
             {!copy && (
@@ -52,6 +54,17 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
             )}
           </div>
         </header>
+
+        <section>
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">Makers</h2>
+          <Facts
+            rows={[
+              ["Auteurs", writers.join(", ")],
+              ["Tekenaars", artists.join(", ")],
+              ["Genres", genres.join(", ")],
+            ]}
+          />
+        </section>
 
         <section>
           <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">Editie</h2>
@@ -62,6 +75,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
               ["ISBN", edition.isbn],
               ["Taal", LABELS.language[edition.language]],
               ["Uitvoering", LABELS.format[edition.format]],
+              ["Collectie", edition.collection && [edition.collection, edition.collectionNumber].filter((v) => v !== null).join(" ")],
             ]}
           />
         </section>
@@ -91,7 +105,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
           >
             Bewerken
           </Link>
-          <DeleteButton title={album.title} onDelete={deleteThis} />
+          <DeleteButton title={label} onDelete={deleteThis} />
           <Link href="/" className="ml-auto text-sm text-muted hover:underline">
             Terug naar de plank
           </Link>
