@@ -368,3 +368,27 @@ describe("search on makers", () => {
     expect(listAlbums(db, "herge")).toHaveLength(1);
   });
 });
+
+describe("Dutch validation messages", () => {
+  const msg = (input: object, field: string) => {
+    const r = newAlbumSchema.safeParse({ seriesTitle: "A", title: "B", ...input });
+    return r.success ? null : r.error.issues.find((i) => i.path[0] === field)?.message;
+  };
+
+  it("explains a number that is not a whole number", () => {
+    expect(msg({ number: "abc" }, "number")).toBe("Nummer moet een geheel getal zijn");
+    expect(msg({ number: "1.5" }, "number")).toBe("Nummer moet een geheel getal zijn");
+  });
+  it("explains a negative number", () => {
+    expect(msg({ number: "-1" }, "number")).toBe("Nummer kan niet negatief zijn");
+  });
+  it("explains a year that is not a whole number", () => {
+    expect(msg({ year: "abc" }, "year")).toBe("Jaar moet een geheel getal zijn");
+  });
+  it("explains a year out of range", () => {
+    expect(msg({ year: "1890" }, "year")).toBe(`Jaar moet tussen 1900 en ${new Date().getFullYear() + 1} liggen`);
+  });
+  it("explains a collection number that is not a whole number", () => {
+    expect(msg({ collectionNumber: "x" }, "collectionNumber")).toBe("Collectienummer moet een geheel getal zijn");
+  });
+});
