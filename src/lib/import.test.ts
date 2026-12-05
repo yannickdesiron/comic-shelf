@@ -120,3 +120,11 @@ describe("rows without a title", () => {
     expect(row.ok).toBe(true);
   });
 });
+
+describe("import messages", () => {
+  it("shows the Dutch message for a year out of range", () => {
+    const [row] = validateRows([{ row: 2, values: { seriesTitle: "A", title: "B", year: "1890" } }]);
+    expect(row.ok).toBe(false);
+    if (!row.ok) expect(row.errors[0].message).toMatch(/^Jaar moet tussen 1900 en \d{4} liggen$/);
+  });
+});
