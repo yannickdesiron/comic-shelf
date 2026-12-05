@@ -97,6 +97,14 @@ describe("unwrapLink", () => {
   it("returns the last path segment", () => {
     expect(unwrapLink("[[Genres/Humor]]")).toBe("Humor");
   });
+  it("keeps an apostrophe that belongs to the text", () => {
+    expect(unwrapLink("'t Is feest")).toBe("'t Is feest");
+    expect(unwrapLink("Kuifje en de Picaro's")).toBe("Kuifje en de Picaro's");
+  });
+  it("strips a matching pair of quotes around the whole value", () => {
+    expect(unwrapLink('"[[Asterix]]"')).toBe("Asterix");
+    expect(unwrapLink("'Hachette'")).toBe("Hachette");
+  });
   it("passes plain text through, trimmed", () => {
     expect(unwrapLink("  Hachette ")).toBe("Hachette");
   });
@@ -143,8 +151,14 @@ describe("planVaultImport and writeVaultImport", () => {
     expect(plan.errors).toEqual([{ file: "a.md", messages: [expect.stringMatching(/^Nummer: /)] }]);
   });
 
-  it("reports notes that are not strips as errors", () => {
-    expect(planVaultImport(db, [{ file: "x.md", text: "# los" }]).errors).toEqual([{ file: "x.md", messages: ["Geen frontmatter"] }]);
+  it("skips and reports notes that are not strips, without blocking the write", () => {
+    const plan = planVaultImport(db, [
+      { file: "x.md", text: "# los" },
+      { file: "a.md", text: asterix },
+    ]);
+    expect(plan.skipped).toEqual([{ file: "x.md", reason: "Geen frontmatter" }]);
+    expect(plan.errors).toEqual([]);
+    expect(writeVaultImport(db, plan)).toEqual({ created: 1 });
   });
 
   it("collects ignored fields per file", () => {

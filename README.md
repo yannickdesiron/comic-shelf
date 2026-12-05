@@ -82,8 +82,9 @@ npm run import:obsidian -- "/path/to/vault/Strips" --write   # import, all or no
 ```
 
 The dry run reports how many albums would be added, which are already in the
-app, every note it cannot read, and every filled-in field it does not carry
-over (such as `score`). `--write` refuses to run while there are errors.
+app, notes it skips because they are not strips (no frontmatter, another
+`type`), every note it cannot import, and every filled-in field it does not
+carry over (such as `score`). `--write` refuses to run while there are errors.
 
 How the fields land: `[[links]]` lose their brackets (`[[Genres/Humor]]`
 becomes Humor); a title of exactly "Album <nummer>" counts as no title; every

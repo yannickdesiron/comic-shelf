@@ -66,6 +66,7 @@ function report(p: VaultPlan) {
   line("  waarvan gelezen", read);
   line("Al in de app", p.existing.length);
   line("Fouten", p.errors.length);
+  line("Overgeslagen (geen strip)", p.skipped.length);
   line("Nieuwe reeksen", p.newSeries.length);
   line("Nieuwe auteurs/tekenaars", p.newPeople.length);
   line("Nieuwe genres", `${p.newGenres.length}${p.newGenres.length ? ` (${p.newGenres.join(", ")})` : ""}`);
@@ -73,6 +74,10 @@ function report(p: VaultPlan) {
   if (p.errors.length > 0) {
     console.log("\nFouten:");
     for (const e of p.errors) for (const m of e.messages) console.log(`  ${e.file}: ${m}`);
+  }
+  if (p.skipped.length > 0) {
+    console.log("\nOvergeslagen notities (geen strip, niet overgezet):");
+    for (const k of p.skipped) console.log(`  ${k.file}: ${k.reason}`);
   }
   if (p.ignored.length > 0) {
     console.log("\nOvergeslagen velden (niet overgezet):");

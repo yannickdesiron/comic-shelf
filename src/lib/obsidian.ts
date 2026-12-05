@@ -40,7 +40,10 @@ const LANGUAGES: Record<string, string> = { nederlands: "nl", frans: "fr", engel
  * Plain text passes through, trimmed.
  */
 export function unwrapLink(value: string): string {
-  const text = value.trim().replace(/^["']|["']$/g, "").trim();
+  const trimmed = value.trim();
+  // Only a matching pair around the whole value is quoting; "'t Is feest" keeps its apostrophe.
+  const quoted = /^(["'])([\s\S]*)\1$/.exec(trimmed);
+  const text = (quoted ? quoted[2] : trimmed).trim();
   const link = /^\[\[(.*)\]\]$/.exec(text);
   if (!link) return text;
   const [target, alias] = link[1].split("|");
@@ -120,6 +123,8 @@ export type VaultPlan = {
   /** Files whose album is already in the app. */
   existing: string[];
   errors: { file: string; messages: string[] }[];
+  /** Notes that are not strips (no frontmatter, another type): reported, not imported, not blocking. */
+  skipped: { file: string; reason: string }[];
   ignored: { file: string; fields: string[] }[];
   /** Names not yet in the app, deduplicated by slug, in order of appearance. */
   newSeries: string[];
@@ -142,7 +147,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 /** Compares the vault with the database. Writes nothing. */
 export function planVaultImport(db: Db, notes: { file: string; text: string }[]): VaultPlan {
-  const plan: VaultPlan = { create: [], existing: [], errors: [], ignored: [], newSeries: [], newPeople: [], newGenres: [] };
+  const plan: VaultPlan = { create: [], existing: [], errors: [], skipped: [], ignored: [], newSeries: [], newPeople: [], newGenres: [] };
 
   const inApp = new Set(
     db
@@ -171,7 +176,7 @@ export function planVaultImport(db: Db, notes: { file: string; text: string }[])
   for (const { file, text: note } of notes) {
     const parsed = parseStripNote(note);
     if (!parsed.ok) {
-      plan.errors.push({ file, messages: [parsed.reason] });
+      plan.skipped.push({ file, reason: parsed.reason });
       continue;
     }
     if (parsed.ignored.length > 0) plan.ignored.push({ file, fields: parsed.ignored });
