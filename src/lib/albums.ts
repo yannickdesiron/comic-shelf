@@ -1,9 +1,22 @@
-import { and, desc, eq, exists, isNull, like, not, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, isNull, like, not, notExists, or, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 
 import type { Db } from "@/db/client";
-import { albums, copies, editions, series, type Album, type Copy, type Edition, type Series } from "@/db/schema";
+import {
+  albumGenres,
+  albumPeople,
+  albums,
+  copies,
+  editions,
+  genres,
+  people,
+  series,
+  type Album,
+  type Copy,
+  type Edition,
+  type Series,
+} from "@/db/schema";
 import { parseIsbn } from "@/lib/isbn";
 import { foldText, isbnFragment, likePattern } from "@/lib/search";
 import { slugify } from "@/lib/slug";
@@ -133,9 +146,13 @@ export function createAlbum(db: Db, input: NewAlbum): { albumId: number; slug: s
         language: input.language,
         format: input.format,
         coverFile: input.coverFile,
+        collection: input.collection,
+        collectionNumber: input.collectionNumber,
       })
       .returning()
       .get();
+
+    replaceMakers(tx, albumRow.id, input);
 
     if (input.owned === "yes") {
       tx.insert(copies)
@@ -145,6 +162,40 @@ export function createAlbum(db: Db, input: NewAlbum): { albumId: number; slug: s
 
     return { albumId: albumRow.id, slug: albumSlug };
   });
+}
+
+/** Replaces the album's writers, artists and genres with the given lists. */
+function replaceMakers(db: Tx, albumId: number, input: Pick<NewAlbum, "writers" | "artists" | "genres">) {
+  db.delete(albumPeople).where(eq(albumPeople.albumId, albumId)).run();
+  db.delete(albumGenres).where(eq(albumGenres.albumId, albumId)).run();
+  for (const role of ["writer", "artist"] as const) {
+    const names = role === "writer" ? input.writers : input.artists;
+    names.forEach((name, position) => {
+      const personId = findOrCreateByName(db, people, name);
+      db.insert(albumPeople).values({ albumId, personId, role, position }).onConflictDoNothing().run();
+    });
+  }
+  for (const name of input.genres) {
+    const genreId = findOrCreateByName(db, genres, name);
+    db.insert(albumGenres).values({ albumId, genreId }).onConflictDoNothing().run();
+  }
+}
+
+/** Finds a person or genre by slug, or creates it with this spelling. */
+function findOrCreateByName(db: Tx, table: typeof people | typeof genres, name: string): number {
+  const slug = slugify(name);
+  const found = db.select({ id: table.id }).from(table).where(eq(table.slug, slug)).get();
+  return found?.id ?? db.insert(table).values({ name, slug }).returning({ id: table.id }).get().id;
+}
+
+/** Removes people and genres that no album refers to any more. */
+function deleteUnusedPeopleAndGenres(db: Tx) {
+  db.delete(people)
+    .where(notExists(db.select({ id: albumPeople.personId }).from(albumPeople).where(eq(albumPeople.personId, people.id))))
+    .run();
+  db.delete(genres)
+    .where(notExists(db.select({ id: albumGenres.genreId }).from(albumGenres).where(eq(albumGenres.genreId, genres.id))))
+    .run();
 }
 
 function findOrCreateSeries(db: Tx, title: string): Series {
@@ -244,6 +295,10 @@ export type AlbumDetail = {
   edition: Edition;
   /** null when the album is wanted rather than owned. */
   copy: Copy | null;
+  writers: string[];
+  artists: string[];
+  /** Sorted by name. */
+  genres: string[];
 };
 
 /** Full record for one album by slug, or null when it does not exist. */
@@ -257,7 +312,29 @@ export function getAlbum(db: Db, slug: string): AlbumDetail | null {
     .where(eq(albums.slug, slug))
     .orderBy(copies.id)
     .get();
-  return row ?? null;
+  if (!row) return null;
+
+  const makers = db
+    .select({ name: people.name, role: albumPeople.role })
+    .from(albumPeople)
+    .innerJoin(people, eq(people.id, albumPeople.personId))
+    .where(eq(albumPeople.albumId, row.album.id))
+    .orderBy(asc(albumPeople.position))
+    .all();
+  const genreNames = db
+    .select({ name: genres.name })
+    .from(albumGenres)
+    .innerJoin(genres, eq(genres.id, albumGenres.genreId))
+    .where(eq(albumGenres.albumId, row.album.id))
+    .orderBy(asc(genres.name))
+    .all();
+
+  return {
+    ...row,
+    writers: makers.filter((m) => m.role === "writer").map((m) => m.name),
+    artists: makers.filter((m) => m.role === "artist").map((m) => m.name),
+    genres: genreNames.map((g) => g.name),
+  };
 }
 
 /**
@@ -291,6 +368,8 @@ export function updateAlbum(db: Db, albumId: number, input: NewAlbum): { previou
         language: input.language,
         format: input.format,
         coverFile: coverChanged ? input.coverFile : edition.coverFile,
+        collection: input.collection,
+        collectionNumber: input.collectionNumber,
       })
       .where(eq(editions.id, edition.id))
       .run();
@@ -303,6 +382,9 @@ export function updateAlbum(db: Db, albumId: number, input: NewAlbum): { previou
       if (copy) tx.update(copies).set(copyValues).where(eq(copies.id, copy.id)).run();
       else tx.insert(copies).values({ editionId: edition.id, ...copyValues }).run();
     }
+
+    replaceMakers(tx, albumId, input);
+    deleteUnusedPeopleAndGenres(tx);
 
     return { previousCover: coverChanged ? edition.coverFile : null };
   });
@@ -343,6 +425,7 @@ export function deleteAlbum(db: Db, albumId: number): { coverFiles: string[] } {
 
     tx.delete(albums).where(eq(albums.id, albumId)).run();
     deleteSeriesIfEmpty(tx, current.seriesId);
+    deleteUnusedPeopleAndGenres(tx);
 
     return { coverFiles };
   });

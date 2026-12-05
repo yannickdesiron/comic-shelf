@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createDb, type Db } from "@/db/client";
 import { createAlbum, deleteAlbum, getAlbum, listAlbums, newAlbumSchema, setOwned, setReadStatus, updateAlbum } from "./albums";
-import { copies, series } from "@/db/schema";
+import { copies, genres, people, series } from "@/db/schema";
 
 let db: Db;
 
@@ -272,5 +272,72 @@ describe("optional title and maker lists", () => {
   it("slugs an untitled album from series and number", () => {
     const { slug } = createAlbum(db, newAlbumSchema.parse({ seriesTitle: "De Blauwbloezen", number: "32" }));
     expect(slug).toBe("de-blauwbloezen-32");
+  });
+});
+
+describe("writers, artists and genres", () => {
+  const asterix = newAlbumSchema.parse({
+    seriesTitle: "Asterix",
+    number: "15",
+    title: "De Intrigant",
+    writers: "René Goscinny",
+    artists: "Albert Uderzo",
+    genres: "Humor, Avontuur",
+    publisher: "Hachette",
+  });
+
+  it("stores and reads people and genres", () => {
+    const { slug } = createAlbum(db, asterix);
+    const d = getAlbum(db, slug)!;
+    expect([d.writers, d.artists, d.genres]).toEqual([["René Goscinny"], ["Albert Uderzo"], ["Avontuur", "Humor"]]);
+  });
+
+  it("keeps the order of several writers", () => {
+    const { slug } = createAlbum(db, { ...asterix, writers: ["Yann", "Didier Tarquin", "Arleston"] });
+    expect(getAlbum(db, slug)!.writers).toEqual(["Yann", "Didier Tarquin", "Arleston"]);
+  });
+
+  it("uses one person row for writer and artist", () => {
+    createAlbum(db, newAlbumSchema.parse({ seriesTitle: "Kuifje", title: "De Blauwe Lotus", writers: "Hergé", artists: "Hergé" }));
+    expect(db.select().from(people).all()).toHaveLength(1);
+  });
+
+  it("reuses people across albums regardless of accents and case", () => {
+    createAlbum(db, asterix);
+    createAlbum(db, newAlbumSchema.parse({ seriesTitle: "Asterix", number: "16", title: "Asterix in Helvetia", writers: "rene goscinny" }));
+    // René Goscinny (both albums) and Albert Uderzo (artist on both).
+    expect(db.select().from(people).all().map((p) => p.name).sort()).toEqual(["Albert Uderzo", "René Goscinny"]);
+  });
+
+  it("removes orphaned people and genres when an edit clears them", () => {
+    const { albumId } = createAlbum(db, asterix);
+    updateAlbum(db, albumId, { ...asterix, writers: [], artists: [], genres: [] });
+    expect(db.select().from(people).all()).toEqual([]);
+    expect(db.select().from(genres).all()).toEqual([]);
+  });
+
+  it("replaces the makers on edit", () => {
+    const { albumId, slug } = createAlbum(db, asterix);
+    updateAlbum(db, albumId, { ...asterix, artists: ["Didier Conrad"] });
+    expect(getAlbum(db, slug)!.artists).toEqual(["Didier Conrad"]);
+    expect(db.select().from(people).all().map((p) => p.name).sort()).toEqual(["Didier Conrad", "René Goscinny"]);
+  });
+
+  it("removes orphaned people and genres on delete", () => {
+    const { albumId } = createAlbum(db, asterix);
+    deleteAlbum(db, albumId);
+    expect(db.select().from(people).all()).toEqual([]);
+    expect(db.select().from(genres).all()).toEqual([]);
+  });
+
+  it("stores the collection on the edition", () => {
+    const { slug } = createAlbum(db, { ...asterix, collection: "Collectie 500", collectionNumber: 18 });
+    expect(getAlbum(db, slug)!.edition).toMatchObject({ collection: "Collectie 500", collectionNumber: 18 });
+  });
+
+  it("updates the collection on the edition", () => {
+    const { albumId, slug } = createAlbum(db, asterix);
+    updateAlbum(db, albumId, { ...asterix, collection: "Collectie 500", collectionNumber: 3 });
+    expect(getAlbum(db, slug)!.edition).toMatchObject({ collection: "Collectie 500", collectionNumber: 3 });
   });
 });
