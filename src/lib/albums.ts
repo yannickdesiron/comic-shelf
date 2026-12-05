@@ -232,7 +232,7 @@ export type ShelfAlbum = {
 };
 
 export type ShelfFilters = {
-  /** Text query across series, title, publisher, ISBN. */
+  /** Text query across series, title, publisher, ISBN, writers and artists. */
   q?: string;
   owned?: "yes" | "no";
   readStatus?: ReadStatus;
@@ -260,6 +260,13 @@ export function listAlbums(db: Db, filters: ShelfFilters | string = {}): ShelfAl
           matches(editions.publisher),
           matches(editions.isbn),
           isbn ? like(editions.isbn, `%${isbn}%`) : undefined,
+          exists(
+            db
+              .select({ id: albumPeople.personId })
+              .from(albumPeople)
+              .innerJoin(people, eq(people.id, albumPeople.personId))
+              .where(and(eq(albumPeople.albumId, albums.id), matches(people.name))),
+          ),
         )
       : undefined,
     f.owned === "yes" ? hasCopy : f.owned === "no" ? not(hasCopy) : undefined,

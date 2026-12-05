@@ -341,3 +341,30 @@ describe("writers, artists and genres", () => {
     expect(getAlbum(db, slug)!.edition).toMatchObject({ collection: "Collectie 500", collectionNumber: 3 });
   });
 });
+
+describe("search on makers", () => {
+  const asterix = newAlbumSchema.parse({
+    seriesTitle: "Asterix",
+    number: "15",
+    title: "De Intrigant",
+    writers: "René Goscinny",
+    artists: "Albert Uderzo",
+  });
+
+  it("finds albums by writer or artist, ignoring accents", () => {
+    createAlbum(db, asterix);
+    expect(listAlbums(db, "uderzo").map((a) => a.title)).toEqual(["De Intrigant"]);
+    expect(listAlbums(db, "rene goscinny")).toHaveLength(1);
+  });
+
+  it("does not match people of other albums", () => {
+    createAlbum(db, asterix);
+    createAlbum(db, newAlbumSchema.parse({ seriesTitle: "Kuifje", title: "De Blauwe Lotus", writers: "Hergé" }));
+    expect(listAlbums(db, "herge").map((a) => a.title)).toEqual(["De Blauwe Lotus"]);
+  });
+
+  it("lists an album once when several makers match", () => {
+    createAlbum(db, newAlbumSchema.parse({ seriesTitle: "Kuifje", title: "De Blauwe Lotus", writers: "Hergé", artists: "Hergé" }));
+    expect(listAlbums(db, "herge")).toHaveLength(1);
+  });
+});
