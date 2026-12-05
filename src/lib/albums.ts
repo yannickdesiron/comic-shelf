@@ -21,8 +21,6 @@ import { parseIsbn } from "@/lib/isbn";
 import { foldText, isbnFragment, likePattern } from "@/lib/search";
 import { slugify } from "@/lib/slug";
 
-const currentYear = new Date().getFullYear();
-
 /** Form fields arrive as strings (or not at all); empty means "not set". */
 const optionalText = z
   .string()
@@ -40,17 +38,27 @@ const optionalInt = z
     return t.length === 0 ? null : Number(t);
   });
 
-/** An optional whole number, with Dutch messages naming the field. */
-const wholeNumber = (label: string, { min = 0, max }: { min?: number; max?: number } = {}) => {
+/**
+ * An optional whole number, with Dutch messages naming the field. `max` is a
+ * function so a bound like "next year" is computed when validating, not once
+ * when the server starts.
+ */
+const wholeNumber = (label: string, { min = 0, max }: { min?: number; max?: () => number } = {}) => {
   const notWhole = `${label} moet een geheel getal zijn`;
-  const outOfRange =
-    max === undefined
-      ? min === 0
-        ? `${label} kan niet negatief zijn`
-        : `${label} moet minstens ${min} zijn`
-      : `${label} moet tussen ${min} en ${max} liggen`;
-  let n = z.number({ error: notWhole }).int({ error: notWhole }).min(min, { error: outOfRange });
-  if (max !== undefined) n = n.max(max, { error: outOfRange });
+  const n = z
+    .number({ error: notWhole })
+    .int({ error: notWhole })
+    .superRefine((value, ctx) => {
+      const upper = max?.();
+      if (value >= min && (upper === undefined || value <= upper)) return;
+      const message =
+        upper !== undefined
+          ? `${label} moet tussen ${min} en ${upper} liggen`
+          : min === 0
+            ? `${label} kan niet negatief zijn`
+            : `${label} moet minstens ${min} zijn`;
+      ctx.addIssue({ code: "custom", message });
+    });
   return optionalInt.pipe(n.nullable());
 };
 
@@ -90,7 +98,7 @@ export const newAlbumSchema = z
       .transform((v) => v?.trim() ?? ""),
     number: wholeNumber("Nummer"),
     publisher: optionalText,
-    year: wholeNumber("Jaar", { min: 1900, max: currentYear + 1 }),
+    year: wholeNumber("Jaar", { min: 1900, max: () => new Date().getFullYear() + 1 }),
     isbn: z
       .string()
       .optional()
