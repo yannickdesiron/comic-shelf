@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 import { and, asc, desc, eq, exists, isNull, like, not, notExists, or, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
@@ -145,7 +147,10 @@ export type NewAlbum = z.output<typeof newAlbumSchema>;
 export function createAlbum(db: Db, input: NewAlbum): { albumId: number; slug: string } {
   return db.transaction((tx) => {
     const seriesRow = findOrCreateSeries(tx, input.seriesTitle);
-    const albumSlug = uniqueAlbumSlug(tx, seriesRow.slug, input.number, input.title);
+    // Series, number and title can all slugify to nothing ("???", "!!!").
+    // Such an album gets a temporary slug and then one built from its id.
+    const slugBase = albumSlugBase(seriesRow.slug, input.number, input.title);
+    let albumSlug = slugBase === "" ? `tmp-${crypto.randomUUID()}` : uniqueAlbumSlug(tx, slugBase);
     const albumRow = tx
       .insert(albums)
       .values({
@@ -157,6 +162,10 @@ export function createAlbum(db: Db, input: NewAlbum): { albumId: number; slug: s
       })
       .returning()
       .get();
+    if (slugBase === "") {
+      albumSlug = uniqueAlbumSlug(tx, `album-${albumRow.id}`);
+      tx.update(albums).set({ slug: albumSlug }).where(eq(albums.id, albumRow.id)).run();
+    }
 
     const editionRow = tx
       .insert(editions)
@@ -228,10 +237,11 @@ function findOrCreateSeries(db: Tx, title: string): Series {
   );
 }
 
-function uniqueAlbumSlug(db: Tx, seriesSlug: string, number: number | null, title: string) {
-  const base = [seriesSlug, number !== null ? String(number) : null, slugify(title)]
-    .filter(Boolean)
-    .join("-");
+function albumSlugBase(seriesSlug: string, number: number | null, title: string): string {
+  return [seriesSlug, number !== null ? String(number) : null, slugify(title)].filter(Boolean).join("-");
+}
+
+function uniqueAlbumSlug(db: Tx, base: string) {
   let candidate = base;
   for (let i = 2; db.select({ id: albums.id }).from(albums).where(eq(albums.slug, candidate)).get(); i++) {
     candidate = `${base}-${i}`;
