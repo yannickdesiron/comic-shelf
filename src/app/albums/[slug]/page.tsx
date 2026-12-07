@@ -34,7 +34,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
 
   return (
     // Phones: a small cover beside the title, details below both. Wider: the cover runs down the left.
-    <article className="mx-auto grid w-full max-w-4xl grid-cols-[5.5rem_1fr] gap-x-4 gap-y-6 [grid-template-areas:'cover_header'_'rest_rest'] sm:grid-cols-[240px_1fr] sm:gap-x-8 sm:[grid-template-areas:'cover_header'_'cover_rest']">
+    <article className="grid w-full max-w-4xl grid-cols-[5.5rem_1fr] gap-x-4 gap-y-6 [grid-template-areas:'cover_header'_'rest_rest'] sm:grid-cols-[240px_1fr] sm:gap-x-8 sm:[grid-template-areas:'cover_header'_'cover_rest']">
       <div className="[grid-area:cover]">
         <Cover
           coverFile={edition.coverFile}

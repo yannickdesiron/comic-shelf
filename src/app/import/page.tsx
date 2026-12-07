@@ -10,7 +10,7 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
   const skippedCount = typeof skipped === "string" ? Number(skipped) : 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex w-full max-w-3xl flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Albums importeren</h1>
         <p className="text-sm text-muted">

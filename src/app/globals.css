@@ -32,6 +32,11 @@
   --font-display: var(--font-barlow);
 }
 
+/* Keep room for the scrollbar on short pages too, so the layout does not shift sideways between pages. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);

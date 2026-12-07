@@ -123,7 +123,9 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
 
 function ShelfGrid({ albums }: { albums: ShelfAlbum[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+    // Always two on a phone (even a narrow one); from there as many as fit with cards of at least 10rem,
+    // so 3, 4, 5 and 6 columns follow without cards ever getting smaller on a wider screen.
+    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
       {albums.map((album) => (
         <li key={album.id}>
           <Link href={`/albums/${album.slug}`} className="group flex flex-col gap-2">
@@ -179,7 +181,8 @@ function ShelfList({ albums, groupBySeries }: { albums: ShelfAlbum[]; groupBySer
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    // A list line wider than this puts number and status too far apart to read across.
+    <div className="flex max-w-3xl flex-col gap-5">
       {groups.map((group, i) => (
         <section key={`${group.title}-${i}`}>
           {group.title && (
