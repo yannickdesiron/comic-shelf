@@ -255,6 +255,7 @@ export type ShelfAlbum = {
   title: string;
   number: number | null;
   seriesTitle: string;
+  seriesSlug: string;
   publisher: string | null;
   year: number | null;
   coverFile: string | null;
@@ -270,6 +271,8 @@ export type ShelfFilters = {
   readStatus?: ReadStatus;
   /** "series" (default): as on the bookcase. "added": most recently added first. */
   sort?: ShelfSort;
+  /** Only the albums of this series. */
+  seriesId?: number;
 };
 
 export const SHELF_SORTS = ["series", "added"] as const;
@@ -308,6 +311,7 @@ export function listAlbums(db: Db, filters: ShelfFilters | string = {}): ShelfAl
       : undefined,
     f.owned === "yes" ? hasCopy : f.owned === "no" ? not(hasCopy) : undefined,
     f.readStatus ? eq(albums.readStatus, f.readStatus) : undefined,
+    f.seriesId !== undefined ? eq(albums.seriesId, f.seriesId) : undefined,
   ].filter((c) => c !== undefined);
 
   return db
@@ -317,6 +321,7 @@ export function listAlbums(db: Db, filters: ShelfFilters | string = {}): ShelfAl
       title: albums.title,
       number: albums.number,
       seriesTitle: series.title,
+      seriesSlug: series.slug,
       publisher: editions.publisher,
       year: editions.year,
       coverFile: editions.coverFile,

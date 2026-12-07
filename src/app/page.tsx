@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Cover } from "@/components/cover";
-import { READ_LABELS } from "@/components/read-status";
+import { AlbumRow, ReadBadge } from "@/components/album-row";
 import { getDb } from "@/db/client";
 import { listAlbums, type ReadStatus, type ShelfAlbum, type ShelfSort } from "@/lib/albums";
 import { cardTitle } from "@/lib/display";
@@ -183,25 +183,16 @@ function ShelfList({ albums, groupBySeries }: { albums: ShelfAlbum[]; groupBySer
       {groups.map((group, i) => (
         <section key={`${group.title}-${i}`}>
           {group.title && (
-            <h2 className="mb-1 text-xs font-medium uppercase tracking-widest text-muted">{group.title}</h2>
+            <h2 className="mb-1 text-xs font-medium uppercase tracking-widest text-muted">
+              <Link href={`/series/${group.albums[0].seriesSlug}`} className="hover:text-accent hover:underline">
+                {group.title}
+              </Link>
+            </h2>
           )}
           <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
             {group.albums.map((album) => (
               <li key={album.id}>
-                <Link
-                  href={`/albums/${album.slug}`}
-                  className={`flex items-center gap-3 px-3 py-2 text-sm hover:bg-paper ${album.owned ? "" : "bg-paper"}`}
-                >
-                  <span className="w-8 shrink-0 text-right font-mono text-accent">{album.number ?? "–"}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate ${album.owned ? "font-medium" : "text-muted"}`}>
-                      {cardTitle(album)}
-                    </span>
-                    {!groupBySeries && <span className="block truncate text-xs text-muted">{album.seriesTitle}</span>}
-                  </span>
-                  {!album.owned && <span className="shrink-0 text-xs font-medium text-accent">Gezocht</span>}
-                  <ReadBadge status={album.readStatus} />
-                </Link>
+                <AlbumRow album={album} showSeries={!groupBySeries} />
               </li>
             ))}
           </ul>
@@ -267,22 +258,5 @@ function Segmented<T extends string>({
         </Link>
       ))}
     </nav>
-  );
-}
-
-/** Read status: nothing while unread, so only the albums you started or finished stand out. */
-function ReadBadge({ status, className = "" }: { status: ReadStatus; className?: string }) {
-  if (status === "unread") return null;
-  const read = status === "read";
-  return (
-    <span
-      title={READ_LABELS[status]}
-      className={`inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-medium leading-none ${
-        read ? "bg-green-700 text-white dark:bg-green-500 dark:text-black" : "border border-accent bg-card text-accent"
-      } ${className}`}
-    >
-      {read ? "✓" : "Bezig"}
-      <span className="sr-only">{read ? " Gelezen" : " met lezen"}</span>
-    </span>
   );
 }

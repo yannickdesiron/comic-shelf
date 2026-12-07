@@ -11,15 +11,17 @@ import type { FormState } from "./actions";
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   album?: AlbumDetail;
+  /** Prefill for a new album, e.g. series and number from a gap on the series page. */
+  prefill?: Record<string, string>;
   submitLabel: string;
 };
 
 const initial: FormState = { errors: {}, values: {} };
 
 /** Add and edit share this form; `album` prefills it for editing. */
-export function AlbumForm({ action, album, submitLabel }: Props) {
+export function AlbumForm({ action, album, prefill, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, initial);
-  const v = { ...(album ? toValues(album) : {}), ...state.values };
+  const v = { ...(album ? toValues(album) : (prefill ?? {})), ...state.values };
   const e = state.errors;
   const [owned, setOwned] = useState((v.owned ?? "yes") === "yes");
 
