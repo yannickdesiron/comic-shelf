@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import { getAlbum } from "@/lib/albums";
 import { albumLabel } from "@/lib/display";
+import { formSuggestions } from "@/lib/suggestions";
 
 import { updateAlbumAction } from "../../actions";
 import { AlbumForm } from "../../album-form";
@@ -25,7 +26,7 @@ export default async function EditAlbumPage({ params }: PageProps<"/albums/[slug
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">Album bewerken</h1>
       </div>
-      <AlbumForm action={updateAlbumAction.bind(null, slug)} album={detail} submitLabel="Wijzigingen opslaan" />
+      <AlbumForm action={updateAlbumAction.bind(null, slug)} album={detail} suggestions={formSuggestions(getDb())} submitLabel="Wijzigingen opslaan" />
     </div>
   );
 }
