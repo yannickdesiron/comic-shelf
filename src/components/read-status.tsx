@@ -6,7 +6,7 @@ import { setReadStatusAction } from "@/app/albums/actions";
 import type { ReadStatus } from "@/lib/albums";
 
 export const READ_LABELS: Record<ReadStatus, string> = {
-  unread: "Nog niet gelezen",
+  unread: "Ongelezen",
   reading: "Bezig",
   read: "Gelezen",
 };
