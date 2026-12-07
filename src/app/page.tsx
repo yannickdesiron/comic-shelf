@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Cover } from "@/components/cover";
-import { ReadStatusControl } from "@/components/read-status";
+import { READ_LABELS } from "@/components/read-status";
 import { getDb } from "@/db/client";
 import { listAlbums, READ_STATUSES, type ReadStatus, type ShelfFilters, type ShelfSort } from "@/lib/albums";
 import { cardTitle } from "@/lib/display";
@@ -109,40 +109,41 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {shelf.map((album) => (
-            <li key={album.id} className="relative">
-              <Link
-                href={`/albums/${album.slug}`}
-                className={`group flex flex-col gap-2 ${album.owned ? "" : "opacity-70 hover:opacity-100"}`}
-              >
+            <li key={album.id}>
+              <Link href={`/albums/${album.slug}`} className="group flex flex-col gap-2">
                 <div className="relative">
                   <Cover
                     coverFile={album.coverFile}
                     title={cardTitle(album)}
                     seriesTitle={album.seriesTitle}
                     number={album.number}
+                    wanted={!album.owned}
                   />
-                  {!album.owned && (
-                    <span className="absolute left-2 top-2 rounded-full bg-paper/90 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-accent">
-                      Gezocht
-                    </span>
-                  )}
+                  <ReadBadge status={album.readStatus} />
                 </div>
-                <div className="min-w-0 pr-8">
+                <div className="min-w-0">
+                  {album.coverFile ? (
+                    <>
+                      <p className="truncate text-xs text-muted">
+                        {album.seriesTitle}
+                        {album.number !== null && ` · ${album.number}`}
+                      </p>
+                      <p className="truncate text-sm font-medium group-hover:text-accent">{cardTitle(album)}</p>
+                    </>
+                  ) : (
+                    // The placeholder already shows series, title and number; say them once, for screen readers.
+                    <p className="sr-only">
+                      {album.seriesTitle}
+                      {album.number !== null && ` ${album.number}`}: {cardTitle(album)}
+                    </p>
+                  )}
                   <p className="truncate text-xs text-muted">
-                    {album.seriesTitle}
-                    {album.number !== null && ` · ${album.number}`}
-                  </p>
-                  <p className="truncate text-sm font-medium group-hover:text-accent">
-                    {cardTitle(album)}
-                  </p>
-                  <p className="truncate text-xs text-muted">
+                    {!album.owned && <span className="font-medium text-accent">Gezocht</span>}
+                    {!album.owned && (album.publisher || album.year) && " · "}
                     {[album.publisher, album.year].filter(Boolean).join(", ")}
                   </p>
                 </div>
               </Link>
-              <div className="absolute bottom-0 right-0">
-                <ReadStatusControl slug={album.slug} status={album.readStatus} variant="chip" />
-              </div>
             </li>
           ))}
         </ul>
@@ -178,5 +179,22 @@ function Chips<T extends string | undefined>({
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Read status on the cover: nothing while unread, so only the albums you started or finished stand out. */
+function ReadBadge({ status }: { status: ReadStatus }) {
+  if (status === "unread") return null;
+  const read = status === "read";
+  return (
+    <span
+      title={READ_LABELS[status]}
+      className={`absolute bottom-2 left-2 inline-flex h-6 items-center justify-center rounded-full px-2 text-[11px] font-medium leading-none ${
+        read ? "bg-green-700 text-white dark:bg-green-500 dark:text-black" : "border border-accent bg-card text-accent"
+      }`}
+    >
+      {read ? "✓" : "Bezig"}
+      <span className="sr-only">{read ? " Gelezen" : " met lezen"}</span>
+    </span>
   );
 }
