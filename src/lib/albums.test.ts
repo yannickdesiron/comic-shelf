@@ -100,6 +100,40 @@ describe("listAlbums", () => {
   });
 });
 
+describe("listAlbums sort order", () => {
+  const add = (seriesTitle: string, number: string, title: string) =>
+    createAlbum(db, newAlbumSchema.parse({ seriesTitle, number, title }));
+  const label = (a: { seriesTitle: string; number: number | null; title: string }) =>
+    `${a.seriesTitle} ${a.number ?? "-"} ${a.title}`;
+
+  beforeEach(() => {
+    add("Thorgal", "10", "Het verraad van Arachnea");
+    add("Zéro Absolu", "1", "Eerste bedrijf");
+    add("Thorgal", "", "Kriss van Valnor");
+    add("Thorgal", "2", "Het eiland van de bevroren zeeën");
+    add("Écho", "1", "Begin");
+    add("asterix", "1", "Asterix de Galliër");
+  });
+
+  it("sorts by series ignoring case and accents, then by number, unnumbered last", () => {
+    expect(listAlbums(db).map(label)).toEqual([
+      "asterix 1 Asterix de Galliër",
+      "Écho 1 Begin",
+      "Thorgal 2 Het eiland van de bevroren zeeën",
+      "Thorgal 10 Het verraad van Arachnea",
+      "Thorgal - Kriss van Valnor",
+      "Zéro Absolu 1 Eerste bedrijf",
+    ]);
+  });
+
+  it("can list the most recently added first", () => {
+    expect(listAlbums(db, { sort: "added" }).map(label).slice(0, 2)).toEqual([
+      "asterix 1 Asterix de Galliër",
+      "Écho 1 Begin",
+    ]);
+  });
+});
+
 describe("getAlbum", () => {
   it("returns album, series, edition and copy by slug", () => {
     const { slug } = createAlbum(db, texasrakkers);

@@ -19,6 +19,7 @@ You can clone it and have it running in under a minute.
 - Open an album, edit every field, replace the cover, or delete it
 - Mark albums as owned or wanted, and track read status per story; toggle both without opening the edit form
 - Filter the shelf on ownership and read status, combined with the search
+- Shelf sorted like a bookcase (series, then number), or most recently added first
 - Import many albums at once from Excel or CSV, or by pasting rows from a spreadsheet, with a validation preview before anything is saved
 
 See the [roadmap](#roadmap) for what comes next.
