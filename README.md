@@ -50,6 +50,24 @@ covers land in `data/covers/`. Both are ignored by git.
 
 Copy `.env.example` to `.env` if you want to change those paths.
 
+## No accounts
+
+Comic Shelf has no logins. Anyone who can reach it can add, change and
+delete albums; the server actions check nothing, because there is nothing to
+check. That is a deliberate fit for a single collector on a home network.
+Keep it there: do not forward its port in your router. To use it away from
+home, put it behind [Tailscale](https://tailscale.com) as described in
+[docs/server.md](docs/server.md), or behind a reverse proxy with basic
+authentication.
+
+## Running on a home server
+
+`docker compose up -d --build` runs the app in Docker, listening only on the
+server's Tailscale address, with the database and covers in `data/`. A tools
+container runs the backup and the Obsidian import. See
+[docs/server.md](docs/server.md) for the full setup, the daily backup and
+updates.
+
 ## Backups
 
 Your collection lives in two places: the SQLite database and the covers folder.
@@ -150,7 +168,7 @@ src/
 scripts/               seed, backup and Obsidian import scripts
 drizzle/               generated SQL migrations
 data/                  local database and covers (git-ignored)
-docs/                  how the project is run: workflow, backups, conventions
+docs/                  how the project is run: workflow, backups, server, conventions
 ```
 
 ## Roadmap
