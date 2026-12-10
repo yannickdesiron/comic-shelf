@@ -33,28 +33,36 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
   const deleteThis = deleteAlbumAction.bind(null, slug);
 
   return (
-    <article className="mx-auto grid w-full max-w-4xl gap-8 sm:grid-cols-[240px_1fr]">
-      <div>
-        <Cover coverFile={edition.coverFile} title={cardTitle(album)} seriesTitle={series.title} number={album.number} />
+    // Phones: a small cover beside the title, details below both. Wider: the cover runs down the left.
+    <article className="mx-auto grid w-full max-w-4xl grid-cols-[5.5rem_1fr] gap-x-4 gap-y-6 [grid-template-areas:'cover_header'_'rest_rest'] sm:grid-cols-[240px_1fr] sm:gap-x-8 sm:[grid-template-areas:'cover_header'_'cover_rest']">
+      <div className="[grid-area:cover]">
+        <Cover
+          coverFile={edition.coverFile}
+          title={cardTitle(album)}
+          seriesTitle={series.title}
+          number={album.number}
+          wanted={!copy}
+          compact
+        />
       </div>
 
-      <div className="flex flex-col gap-6">
-        <header>
+      <header className="self-center [grid-area:header] sm:self-start">
           <p className="text-sm text-muted">
             <Link href={`/?q=${encodeURIComponent(series.title)}`} className="hover:underline">
               {series.title}
             </Link>
             {album.number !== null && <> · nummer {album.number}</>}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight">{label}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{label}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <ReadStatusControl slug={slug} status={album.readStatus} />
             {!copy && (
               <span className="rounded-full border border-accent px-2.5 py-0.5 text-xs font-medium text-accent">Gezocht</span>
             )}
           </div>
-        </header>
+      </header>
 
+      <div className="flex flex-col gap-6 [grid-area:rest]">
         <section>
           <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">Makers</h2>
           <Facts
