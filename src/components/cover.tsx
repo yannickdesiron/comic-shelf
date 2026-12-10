@@ -1,3 +1,5 @@
+import { seriesHue } from "@/lib/display";
+
 type Props = {
   coverFile: string | null;
   title: string;
@@ -24,18 +26,29 @@ export function Cover({ coverFile, title, seriesTitle, number, wanted = false, c
       />
     );
   }
+  // Owned placeholders get their series' own muted tint and a darker spine on the left,
+  // so a shelf without covers still reads as different series. Wanted ones stay plain.
+  const hue = seriesHue(seriesTitle);
   return (
     <div
       aria-hidden
-      className={`flex aspect-[3/4] w-full flex-col justify-between rounded-md ${compact ? "p-2 sm:p-3" : "p-3"} ${
-        wanted ? "border-2 border-dashed border-muted/40 bg-paper" : "border border-line bg-card shadow-sm"
+      style={{ "--hue": hue } as React.CSSProperties}
+      className={`relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-md ${compact ? "p-2 sm:p-3" : "p-3"} ${
+        wanted
+          ? "border-2 border-dashed border-muted/40 bg-paper"
+          : "border border-line bg-[hsl(var(--hue)_38%_91%)] pl-4 shadow-sm dark:bg-[hsl(var(--hue)_18%_17%)]"
       }`}
     >
+      {!wanted && (
+        <span className="absolute inset-y-0 left-0 w-1.5 bg-[hsl(var(--hue)_40%_62%)] dark:bg-[hsl(var(--hue)_35%_40%)]" />
+      )}
       <span className={`text-[10px] uppercase tracking-widest text-muted ${compact ? "max-sm:invisible" : ""}`}>
         {seriesTitle}
       </span>
-      <span className={`text-sm font-semibold leading-tight ${compact ? "max-sm:hidden" : ""}`}>{title}</span>
-      {number !== null && <span className="self-end font-mono text-2xl text-accent">{number}</span>}
+      <span className={`font-display text-lg font-semibold uppercase leading-none tracking-tight ${compact ? "max-sm:hidden" : ""}`}>
+        {title}
+      </span>
+      {number !== null && <span className="self-end font-display text-4xl font-bold leading-none text-accent">{number}</span>}
     </div>
   );
 }
