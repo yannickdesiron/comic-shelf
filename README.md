@@ -68,11 +68,37 @@ database a copy of the `.db` file alone can contain no tables at all.
 See [docs/backup.md](docs/backup.md) for restoring, running it on a schedule,
 and why you should test a restore once before your collection gets large.
 
+## Importing from Obsidian
+
+If your collection lives in an Obsidian vault with one note per album (YAML
+frontmatter with `reeks`, `nummer`, `titel`, `auteurs`, `tekenaars`, `genres`,
+`uitgever`, `collectie`, `collectienummer`, `taal`, `bezit` and `gelezen`),
+move it over once:
+
+```bash
+npm run import:obsidian -- "/path/to/vault/Strips"           # dry run, writes nothing
+npm run db:backup                                            # before writing
+npm run import:obsidian -- "/path/to/vault/Strips" --write   # import, all or nothing
+```
+
+The dry run reports how many albums would be added, which are already in the
+app, notes it skips because they are not strips (no frontmatter, another
+`type`), every note it cannot import, and every filled-in field it does not
+carry over (such as `score`). `--write` refuses to run while there are errors.
+
+How the fields land: `[[links]]` lose their brackets (`[[Genres/Humor]]`
+becomes Humor); a title of exactly "Album <nummer>" counts as no title; every
+note with `bezit: false` becomes a wanted album, whatever `wishlist` says.
+An album already in the app (same series and number) is skipped, so running
+it again adds nothing. After the import the app is the source: it does not
+sync back to the vault.
+
 ## Development
 
 ```bash
 npm run db:seed     # fill an empty database with 18 classic albums and generated covers
 npm run db:backup   # verified backup of the database and covers into backups/
+npm run import:obsidian -- <folder>  # move a collection over from Obsidian (dry run; add --write)
 npm test            # unit tests (Vitest)
 npm run lint        # ESLint
 npm run typecheck   # Next.js route types + tsc
@@ -121,7 +147,7 @@ src/
   db/                  Drizzle schema and SQLite client (runs migrations)
   lib/                 domain logic and helpers, with tests next to them
                        (albums.ts: create/read/update/delete, import.ts: parse/validate/import)
-scripts/               seed script
+scripts/               seed, backup and Obsidian import scripts
 drizzle/               generated SQL migrations
 data/                  local database and covers (git-ignored)
 docs/                  how the project is run: workflow, backups, conventions
