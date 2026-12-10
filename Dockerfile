@@ -20,7 +20,7 @@ ENV DATABASE_PATH=/data/comic-shelf.db \
 
 FROM tools AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
