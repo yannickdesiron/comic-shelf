@@ -17,7 +17,7 @@ export default async function EditAlbumPage({ params }: PageProps<"/albums/[slug
   if (!detail) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex w-full max-w-2xl flex-col gap-6">
       <div>
         <p className="text-sm text-muted">
           <Link href={`/albums/${slug}`} className="hover:underline">

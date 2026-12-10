@@ -28,7 +28,7 @@ export default async function SeriesPage({ params }: PageProps<"/series/[slug]">
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div className="flex w-full max-w-3xl flex-col gap-5">
       <header>
         <p className="text-sm text-muted">
           <Link href="/series" className="hover:underline">
