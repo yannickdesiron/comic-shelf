@@ -15,6 +15,13 @@
       "when": 1789385986525,
       "tag": "0001_read-status-on-albums",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796513039844,
+      "tag": "0002_people-genres-collection",
+      "breakpoints": true
     }
   ]
 }

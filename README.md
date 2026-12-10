@@ -9,9 +9,12 @@ You can clone it and have it running in under a minute.
 
 ## What it does today
 
-- Add an album with series, number, publisher, year, ISBN and a cover image
+- Add an album with series, number, title, publisher, year, ISBN and a cover image; the title may stay empty
+  when the album is known by its number ("De Blauwbloezen 32")
+- Record writers, artists and genres per album, and the publisher's numbered collection an edition belongs to
+  ("Collectie 500", number 18)
 - Browse your shelf, cover-first
-- Search across series, title, publisher and ISBN, ignoring case and accents,
+- Search across series, title, writers, artists, publisher and ISBN, ignoring case and accents,
   so "leonard" finds Léonard and an ISBN matches with or without its hyphens
 - Open an album, edit every field, replace the cover, or delete it
 - Mark albums as owned or wanted, and track read status per story; toggle both without opening the edit form
@@ -83,17 +86,26 @@ All four checks run in CI on every push and pull request.
 
 ```
 series  1 ─── n  albums  1 ─── n  editions  1 ─── n  copies
+                   │
+                   ├── n ─── n  people   (as writer or artist, in order)
+                   └── n ─── n  genres
 ```
 
 - A **series** is a comic series ("Suske en Wiske").
 - An **album** is one story in that series, usually numbered.
-- An **edition** is a specific printing: publisher, year, ISBN, cover.
+- An **edition** is a specific printing: publisher, year, ISBN, cover, and the
+  publisher's numbered collection it belongs to, if any.
+- **People** are linked to an album as writer or artist; one person can be
+  both. **Genres** are linked to the album too. Both belong to the story, not
+  to a printing, so they hang on the album. A person or genre that no album
+  refers to any more is removed.
 - A **copy** is what you actually own: physical or digital, and where it lives.
 
 An album without a copy is one you *want* but do not have. Read status
 lives on the album, because you can have read a story without owning it.
-Four tables is enough to model reprints, wanted albums and duplicate copies
-without getting in the way of adding your first album.
+Four core tables are enough to model reprints, wanted albums and duplicate
+copies without getting in the way of adding your first album; people and
+genres sit beside them.
 
 ## Project layout
 

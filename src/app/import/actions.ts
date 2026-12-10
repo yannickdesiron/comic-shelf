@@ -50,8 +50,8 @@ export async function previewImportAction(_prev: ImportState, formData: FormData
   if (sheet.rows.length === 0) {
     return { step: "upload", error: sheet.fields.length === 0 ? "Geen herkenbare kolomkoppen gevonden. Download het sjabloon voor het juiste formaat." : "Geen rijen onder de kolomkoppen" };
   }
-  if (!sheet.fields.includes("seriesTitle") || !sheet.fields.includes("title")) {
-    return { step: "upload", error: "De kolommen Reeks en Titel zijn verplicht" };
+  if (!sheet.fields.includes("seriesTitle")) {
+    return { step: "upload", error: "De kolom Reeks is verplicht" };
   }
 
   const validated = validateRows(sheet.rows);
