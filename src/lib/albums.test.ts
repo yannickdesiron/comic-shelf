@@ -409,3 +409,18 @@ describe("year bound", () => {
     expect(r.success ? null : r.error.issues[0].message).toBe("Jaar moet tussen 1900 en 2028 liggen");
   });
 });
+
+describe("empty slug", () => {
+  it("gives an album without slug-able text a reachable slug", () => {
+    const { slug, albumId } = createAlbum(db, newAlbumSchema.parse({ seriesTitle: "???", title: "!!!" }));
+    expect(slug).toBe(`album-${albumId}`);
+    expect(getAlbum(db, slug)?.album.id).toBe(albumId);
+  });
+
+  it("gives a second such album its own slug", () => {
+    const first = createAlbum(db, newAlbumSchema.parse({ seriesTitle: "???", title: "!!!" }));
+    const second = createAlbum(db, newAlbumSchema.parse({ seriesTitle: "???", title: "!!!" }));
+    expect(second.slug).not.toBe(first.slug);
+    expect(getAlbum(db, second.slug)?.album.id).toBe(second.albumId);
+  });
+});
