@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Cover } from "@/components/cover";
 import { ReadStatusControl } from "@/components/read-status";
 import { getDb } from "@/db/client";
-import { listAlbums, READ_STATUSES, type ReadStatus, type ShelfFilters } from "@/lib/albums";
+import { listAlbums, READ_STATUSES, type ReadStatus, type ShelfFilters, type ShelfSort } from "@/lib/albums";
 import { cardTitle } from "@/lib/display";
 
 const OWNED_OPTIONS: [ShelfFilters["owned"] | undefined, string][] = [
@@ -17,6 +17,10 @@ const READ_OPTIONS: [ReadStatus | undefined, string][] = [
   ["reading", "Bezig"],
   ["read", "Gelezen"],
 ];
+const SORT_OPTIONS: [ShelfSort | undefined, string][] = [
+  [undefined, "Reeks"],
+  ["added", "Laatst toegevoegd"],
+];
 
 export default async function ShelfPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
@@ -26,17 +30,19 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
   const readStatus = (READ_STATUSES as readonly string[]).includes(str(params.gelezen))
     ? (str(params.gelezen) as ReadStatus)
     : undefined;
+  const sort: ShelfSort | undefined = str(params.volgorde) === "toegevoegd" ? "added" : undefined;
 
-  const shelf = listAlbums(getDb(), { q: query, owned, readStatus });
+  const shelf = listAlbums(getDb(), { q: query, owned, readStatus, sort });
   const hasFilter = query !== "" || owned !== undefined || readStatus !== undefined;
 
-  const href = (patch: { bezit?: string; gelezen?: string }) => {
+  const href = (patch: { bezit?: string; gelezen?: string; volgorde?: ShelfSort }) => {
     const p = new URLSearchParams();
     if (query) p.set("q", query);
     const bezit = "bezit" in patch ? patch.bezit : owned;
     const gelezen = "gelezen" in patch ? patch.gelezen : readStatus;
     if (bezit) p.set("bezit", bezit);
     if (gelezen) p.set("gelezen", gelezen);
+    if (("volgorde" in patch ? patch.volgorde : sort) === "added") p.set("volgorde", "toegevoegd");
     const qs = p.toString();
     return qs ? `/?${qs}` : "/";
   };
@@ -53,6 +59,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
         />
         {owned && <input type="hidden" name="bezit" value={owned} />}
         {readStatus && <input type="hidden" name="gelezen" value={readStatus} />}
+        {sort && <input type="hidden" name="volgorde" value="toegevoegd" />}
         <button
           type="submit"
           className="rounded-md border border-line px-3 py-2 text-sm hover:bg-card"
@@ -64,6 +71,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <Chips label="Bezit" options={OWNED_OPTIONS} current={owned} href={(v) => href({ bezit: v })} />
         <Chips label="Gelezen" options={READ_OPTIONS} current={readStatus} href={(v) => href({ gelezen: v })} />
+        <Chips label="Volgorde" options={SORT_OPTIONS} current={sort} href={(v) => href({ volgorde: v })} />
       </div>
 
       <p className="text-sm text-muted">
@@ -78,7 +86,7 @@ export default async function ShelfPage({ searchParams }: PageProps<"/">) {
           <>
             {" "}
             ·{" "}
-            <Link href="/" className="underline">
+            <Link href={sort === "added" ? "/?volgorde=toegevoegd" : "/"} className="underline">
               wis filters
             </Link>
           </>

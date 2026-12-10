@@ -268,9 +268,14 @@ export type ShelfFilters = {
   q?: string;
   owned?: "yes" | "no";
   readStatus?: ReadStatus;
+  /** "series" (default): as on the bookcase. "added": most recently added first. */
+  sort?: ShelfSort;
 };
 
-/** Lists albums for the shelf, newest first, narrowed by the given filters. */
+export const SHELF_SORTS = ["series", "added"] as const;
+export type ShelfSort = (typeof SHELF_SORTS)[number];
+
+/** Lists albums for the shelf, narrowed by the given filters and sorted as asked. */
 export function listAlbums(db: Db, filters: ShelfFilters | string = {}): ShelfAlbum[] {
   const f = typeof filters === "string" ? { q: filters } : filters;
   const q = f.q?.trim() ?? "";
@@ -324,7 +329,17 @@ export function listAlbums(db: Db, filters: ShelfFilters | string = {}): ShelfAl
     .innerJoin(editions, eq(editions.albumId, albums.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .groupBy(albums.id)
-    .orderBy(desc(albums.createdAt), desc(albums.id))
+    .orderBy(
+      ...(f.sort === "added"
+        ? [desc(albums.createdAt), desc(albums.id)]
+        : [
+            sql`unaccent(${series.title})`,
+            sql`${albums.number} is null`,
+            asc(albums.number),
+            sql`unaccent(${albums.title})`,
+            asc(albums.id),
+          ]),
+    )
     .all();
 }
 
