@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDb, type Db } from "@/db/client";
 import { createAlbum, deleteAlbum, getAlbum, listAlbums, newAlbumSchema, setOwned, setReadStatus, updateAlbum } from "./albums";
@@ -390,5 +390,22 @@ describe("Dutch validation messages", () => {
   });
   it("explains a collection number that is not a whole number", () => {
     expect(msg({ collectionNumber: "x" }, "collectionNumber")).toBe("Collectienummer moet een geheel getal zijn");
+  });
+});
+
+describe("year bound", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("accepts next year's albums after the new year, without a restart", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02"));
+    expect(newAlbumSchema.safeParse({ seriesTitle: "A", title: "B", year: "2028" }).success).toBe(true);
+  });
+
+  it("names the moving bound in the message", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02"));
+    const r = newAlbumSchema.safeParse({ seriesTitle: "A", title: "B", year: "2029" });
+    expect(r.success ? null : r.error.issues[0].message).toBe("Jaar moet tussen 1900 en 2028 liggen");
   });
 });
