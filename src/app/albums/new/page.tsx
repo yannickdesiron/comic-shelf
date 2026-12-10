@@ -1,3 +1,6 @@
+import { getDb } from "@/db/client";
+import { formSuggestions } from "@/lib/suggestions";
+
 import { createAlbumAction } from "../actions";
 import { AlbumForm } from "../album-form";
 
@@ -18,7 +21,7 @@ export default async function NewAlbumPage({ searchParams }: PageProps<"/albums/
         <h1 className="text-2xl font-semibold tracking-tight">Album toevoegen</h1>
         <p className="text-sm text-muted">Bestaat de reeks al, dan wordt het album eraan gekoppeld.</p>
       </div>
-      <AlbumForm action={createAlbumAction} prefill={prefill} submitLabel="Album opslaan" />
+      <AlbumForm action={createAlbumAction} prefill={prefill} suggestions={formSuggestions(getDb())} submitLabel="Album opslaan" />
     </div>
   );
 }
