@@ -40,6 +40,20 @@ const optionalInt = z
     return t.length === 0 ? null : Number(t);
   });
 
+/** An optional whole number, with Dutch messages naming the field. */
+const wholeNumber = (label: string, { min = 0, max }: { min?: number; max?: number } = {}) => {
+  const notWhole = `${label} moet een geheel getal zijn`;
+  const outOfRange =
+    max === undefined
+      ? min === 0
+        ? `${label} kan niet negatief zijn`
+        : `${label} moet minstens ${min} zijn`
+      : `${label} moet tussen ${min} en ${max} liggen`;
+  let n = z.number({ error: notWhole }).int({ error: notWhole }).min(min, { error: outOfRange });
+  if (max !== undefined) n = n.max(max, { error: outOfRange });
+  return optionalInt.pipe(n.nullable());
+};
+
 /**
  * A list of names: a comma-separated string from the form, or an array from
  * the importers. Trimmed, empties dropped, duplicates (ignoring case and
@@ -74,9 +88,9 @@ export const newAlbumSchema = z
       .string()
       .optional()
       .transform((v) => v?.trim() ?? ""),
-    number: optionalInt.pipe(z.number().int().min(0).nullable()),
+    number: wholeNumber("Nummer"),
     publisher: optionalText,
-    year: optionalInt.pipe(z.number().int().min(1900).max(currentYear + 1).nullable()),
+    year: wholeNumber("Jaar", { min: 1900, max: currentYear + 1 }),
     isbn: z
       .string()
       .optional()
@@ -103,7 +117,7 @@ export const newAlbumSchema = z
     artists: nameList,
     genres: nameList,
     collection: optionalText,
-    collectionNumber: optionalInt.pipe(z.number().int().min(0).nullable()),
+    collectionNumber: wholeNumber("Collectienummer"),
   })
   .superRefine((album, ctx) => {
     if (album.title === "" && album.number === null) {
