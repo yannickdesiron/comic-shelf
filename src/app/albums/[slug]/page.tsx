@@ -48,7 +48,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">{label}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <ReadStatusControl slug={slug} status={album.readStatus} variant="segmented" />
+            <ReadStatusControl slug={slug} status={album.readStatus} />
             {!copy && (
               <span className="rounded-full border border-accent px-2.5 py-0.5 text-xs font-medium text-accent">Gezocht</span>
             )}

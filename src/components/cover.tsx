@@ -3,17 +3,21 @@ type Props = {
   title: string;
   seriesTitle: string;
   number: number | null;
+  /** A wanted album gets a dashed outline, and a faded image when it has a cover. */
+  wanted?: boolean;
 };
 
 /** Cover image, or a typographic placeholder when none was uploaded. */
-export function Cover({ coverFile, title, seriesTitle, number }: Props) {
+export function Cover({ coverFile, title, seriesTitle, number, wanted = false }: Props) {
   if (coverFile) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- local files served by our own route
       <img
         src={`/covers/${encodeURIComponent(coverFile)}`}
         alt={`Cover van ${seriesTitle}${number !== null ? ` ${number}` : ""}: ${title}`}
-        className="aspect-[3/4] w-full rounded-md object-cover shadow-sm"
+        className={`aspect-[3/4] w-full rounded-md object-cover shadow-sm ${
+          wanted ? "opacity-60 grayscale outline-2 outline-offset-2 outline-dashed outline-muted/60" : ""
+        }`}
         loading="lazy"
       />
     );
@@ -21,7 +25,9 @@ export function Cover({ coverFile, title, seriesTitle, number }: Props) {
   return (
     <div
       aria-hidden
-      className="flex aspect-[3/4] w-full flex-col justify-between rounded-md border border-line bg-card p-3 shadow-sm"
+      className={`flex aspect-[3/4] w-full flex-col justify-between rounded-md p-3 ${
+        wanted ? "border-2 border-dashed border-muted/40 bg-paper" : "border border-line bg-card shadow-sm"
+      }`}
     >
       <span className="text-[10px] uppercase tracking-widest text-muted">{seriesTitle}</span>
       <span className="text-sm font-semibold leading-tight">{title}</span>
