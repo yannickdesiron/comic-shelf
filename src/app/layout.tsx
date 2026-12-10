@@ -22,6 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Comic <span className="text-accent">Shelf</span>
             </Link>
             <nav className="flex items-center gap-4">
+              <Link href="/series" className="text-sm text-muted hover:text-ink">
+                Reeksen
+              </Link>
               {/* Importing is desk work; on a phone the header keeps only what you need in a shop. */}
               <Link href="/import" className="hidden text-sm text-muted hover:text-ink sm:inline">
                 Importeren

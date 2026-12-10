@@ -21,6 +21,7 @@ You can clone it and have it running in under a minute.
 - Filter the shelf on ownership and read status, combined with the search
 - Shelf sorted like a bookcase (series, then number), or most recently added first
 - Switch the shelf between cover cards and a compact list, one line per album, grouped by series; on a phone the filters fold behind one button
+- A page per series with every number in order, the gaps in the numbering, and a short "you still need" line ("2–4, 6–10"); a gap becomes a wanted album in one tap
 - Import many albums at once from Excel or CSV, or by pasting rows from a spreadsheet, with a validation preview before anything is saved
 
 See the [roadmap](#roadmap) for what comes next.

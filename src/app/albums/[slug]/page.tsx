@@ -48,7 +48,7 @@ export default async function AlbumPage({ params }: PageProps<"/albums/[slug]">)
 
       <header className="self-center [grid-area:header] sm:self-start">
           <p className="text-sm text-muted">
-            <Link href={`/?q=${encodeURIComponent(series.title)}`} className="hover:underline">
+            <Link href={`/series/${series.slug}`} className="hover:underline">
               {series.title}
             </Link>
             {album.number !== null && <> · nummer {album.number}</>}
